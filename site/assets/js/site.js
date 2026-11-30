@@ -6,7 +6,14 @@
      so previews and local copies count nothing. The script itself only counts on the live hostnames and
      respects the browser's Do Not Track setting. If the stats server is down the page is unaffected. */
   const stats = (window.GENEX_CFG || {}).stats;
-  const statsOn = !!(stats && stats.url && stats.id);
+  /* Crawler guard (30 Nov 2026): a crawler working through the old WordPress site's addresses was counted as
+     thousands of visitors. Two kinds of view are never counted: the not-found page (told apart by its canonical
+     link, because it is served at whatever address was asked for) and any address carrying the old site's
+     ?e= parameter, which nothing on this site uses. */
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const notFound = !!canonical && /\/404\.html$/.test(canonical.getAttribute('href') || '');
+  const oldSiteAddress = new URLSearchParams(location.search).has('e');
+  const statsOn = !!(stats && stats.url && stats.id) && !notFound && !oldSiteAddress;
   const early = [];                       // events fired before the stats script has loaded
   const send = (name, props) => { try { window.umami.track(name, props); } catch (e) { /* statistics must never break the page */ } };
   if (statsOn) {
